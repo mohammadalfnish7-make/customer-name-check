@@ -13,7 +13,10 @@ services:
       - "8000"
     environment:
       DATA_DIR: /data
-      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET (64 random hex characters)}
+      # Required. Set it in Coolify → Environment Variables. The app refuses to start without it.
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      # Key that unlocks seed/check.db.enc on the very first start (database empty). Set in Coolify.
+      SEED_KEY: ${SEED_KEY:-}
       HTTPS_ONLY: ${HTTPS_ONLY:-1}
       TZ: Asia/Dubai
     volumes:

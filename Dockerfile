@@ -4,6 +4,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && useradd -u 1000 app && mkdir /data && chown app /data
 COPY app app
 COPY tools tools
+COPY seed seed
 ENV DATA_DIR=/data
 USER app
 EXPOSE 8000

@@ -85,8 +85,47 @@ def log(con, user, action, cid=None, **detail):
 @app.on_event("startup")
 def init():
     DATA.mkdir(parents=True, exist_ok=True)
+    first_load()
     with db() as con:
         con.executescript(SCHEMA)
+
+
+SEED = Path(__file__).resolve().parent.parent / "seed" / "check.db.enc"
+
+
+def first_load():
+    """One time only: if the database has no people yet, load the encrypted starting database
+    shipped in seed/ (key in env SEED_KEY). Never runs again once people exist, so answers are safe."""
+    if DB.exists():
+        try:
+            con = sqlite3.connect(DB)
+            n = con.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+            con.close()
+            if n:
+                return
+        except sqlite3.Error:
+            pass  # empty / new file: no users table yet
+    key = os.environ.get("SEED_KEY", "").strip()
+    if not SEED.exists() or not key:
+        print("first load: database empty, but seed file or SEED_KEY missing - nothing loaded", flush=True)
+        return
+    from cryptography.fernet import Fernet, InvalidToken
+    try:
+        raw = Fernet(key.encode()).decrypt(SEED.read_bytes())
+    except (InvalidToken, ValueError):
+        print("first load: SEED_KEY is wrong - nothing loaded", flush=True)
+        return
+    tmp = DATA / "seed.tmp"
+    tmp.write_bytes(raw)
+    t = sqlite3.connect(tmp)
+    n_c = t.execute("SELECT COUNT(*) FROM customers").fetchone()[0]
+    n_u = t.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+    t.execute("INSERT INTO audit(ts,username,action,detail) VALUES(?,?,?,?)",
+              (now(), "system", "first_load", f"{n_c} customers, {n_u} users"))
+    t.commit()
+    t.close()
+    tmp.replace(DB)
+    print(f"first load: loaded {n_c} customers and {n_u} people", flush=True)
 
 
 def clean(s, n=200):

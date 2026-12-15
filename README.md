@@ -32,9 +32,10 @@ Open http://localhost:8091 (port 8091 so it does not clash with other Karam apps
 Same pattern as Dashboard and pricing-items: no host port, Coolify's proxy routes the domain.
 1. New resource → Docker Compose → this repository, file `docker-compose.yml`.
 2. Environment: `SESSION_SECRET` (64 random hex chars). Domain on service **app**, port **8000**, HTTPS on.
-3. Load the prepared database once (on the server, after copying check.db there):
-   `docker exec -i <app container> python tools/manage.py import-db < check.db` then restart.
-   check.db holds customer names and phones: never commit it.
+3. Also set `SEED_KEY` in Coolify. On the first start, when the database has no people yet, the site
+   unlocks `seed/check.db.enc` (customers + people + hashed codes) and loads it. The log says
+   `first load: loaded 191 customers and 13 people`. It never loads again after that, so answers are safe.
+   Manual alternative: `docker exec -i <app container> python tools/manage.py import-db < check.db`.
 4. Back up the volume `customer_check_data` (file `check.db`).
 5. New code for one person (old code stops working): `python tools/manage.py reset-password <username>`
    (usernames: rustam, ruslan, baha, kamila, khamza, oktay, amjad, mk, abdullah, ali, ameer, junaid, admin).
