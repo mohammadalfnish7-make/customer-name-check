@@ -91,6 +91,13 @@ def init():
 
 
 SEED = Path(__file__).resolve().parent.parent / "seed" / "check.db.enc"
+LOAD_STATUS = ""  # shown on the login page while nobody can log in
+
+
+def note(msg):
+    global LOAD_STATUS
+    LOAD_STATUS = msg
+    print("first load: " + msg, flush=True)
 
 
 def first_load():
@@ -105,16 +112,17 @@ def first_load():
                 return
         except sqlite3.Error:
             pass  # empty / new file: no users table yet
-    key = os.environ.get("SEED_KEY", "").strip()
-    if not SEED.exists() or not key:
-        print("first load: database empty, but seed file or SEED_KEY missing - nothing loaded", flush=True)
-        return
+    key = os.environ.get("SEED_KEY", "").strip().strip("'\"").strip()
+    if not SEED.exists():
+        return note("Data file seed/check.db.enc is missing from this deploy. / Файл данных seed/check.db.enc отсутствует.")
+    if not key:
+        return note("SEED_KEY is not set in Coolify. / SEED_KEY не указан в Coolify.")
     from cryptography.fernet import Fernet, InvalidToken
     try:
         raw = Fernet(key.encode()).decrypt(SEED.read_bytes())
     except (InvalidToken, ValueError):
-        print("first load: SEED_KEY is wrong - nothing loaded", flush=True)
-        return
+        return note(f"SEED_KEY is wrong: it has {len(key)} characters, it should have 44. / "
+                    f"SEED_KEY неверный: {len(key)} символов, должно быть 44.")
     tmp = DATA / "seed.tmp"
     tmp.write_bytes(raw)
     t = sqlite3.connect(tmp)
@@ -125,7 +133,7 @@ def first_load():
     t.commit()
     t.close()
     tmp.replace(DB)
-    print(f"first load: loaded {n_c} customers and {n_u} people", flush=True)
+    note(f"loaded {n_c} customers and {n_u} people")
 
 
 def clean(s, n=200):
@@ -152,7 +160,7 @@ def need(request: Request, role=None):
     if not u:
         raise HTTPException(303, headers={"Location": "/login"})
     if role and u["role"] != role:
-        raise HTTPException(403, "Not allowed")
+        raise HTTPException(403, "Not allowed. / Нет доступа.")
     return u
 
 
@@ -164,7 +172,7 @@ def csrf_token(request: Request):
 
 def check_csrf(request: Request, token: str):
     if not token or not secrets.compare_digest(token, request.session.get("csrf", "")):
-        raise HTTPException(400, "Form expired. Go back, reload the page and try again.")
+        raise HTTPException(400, "Form expired. Go back, reload the page and try again. / Форма устарела. Вернитесь, обновите страницу и попробуйте снова.")
 
 
 def render(request, name, **ctx):
@@ -193,7 +201,8 @@ def health():
 
 @app.get("/login", response_class=HTMLResponse)
 def login_page(request: Request):
-    return render(request, "login.html", error=None, people=people())
+    ppl = people()
+    return render(request, "login.html", error=None, people=ppl, setup=None if ppl else (LOAD_STATUS or "No people in the database. / В базе нет пользователей."))
 
 
 def people():
@@ -281,20 +290,20 @@ def answer(request: Request, cid: int, csrf: str = Form(""), is_mine: str = Form
     with db() as con:
         mine, nobody = visible_to(con, u["sp_name"])
         if cid not in {r["id"] for r in mine + nobody}:
-            raise HTTPException(403, "Not your customer")
+            raise HTTPException(403, "This is not your customer. / Это не ваш клиент.")
         if is_mine not in ("yes", "no", "other"):
-            raise HTTPException(400, "Choose: my customer / not my customer / belongs to someone else")
+            raise HTTPException(400, "Choose: mine / not mine / belongs to another salesperson. / Выберите: мой / не мой / клиент другого менеджера.")
         other_sp = clean(other_sp, 50)
         if is_mine == "other" and other_sp not in salespeople(con):
-            raise HTTPException(400, "Choose which salesperson this customer belongs to")
+            raise HTTPException(400, "Choose which salesperson this customer belongs to. / Выберите, чей это клиент.")
         if is_mine != "other":
             other_sp = None
         name_text = clean(name_text)
         if is_mine == "yes":
             if name_choice not in NAME_CHOICES:
-                raise HTTPException(400, "Choose the correct name")
+                raise HTTPException(400, "Choose the correct name. / Выберите правильное имя.")
             if name_choice == "other" and len(name_text) < 3:
-                raise HTTPException(400, "Type the correct name")
+                raise HTTPException(400, "Type the correct name. / Напишите правильное имя.")
         else:
             name_choice = name_choice if name_choice in NAME_CHOICES else None
         if name_choice != "other":
@@ -389,7 +398,7 @@ def admin_customer(request: Request, cid: int, error: str = ""):
     with db() as con:
         c = next((x for x in analyse(con) if x["id"] == cid), None)
         if not c:
-            raise HTTPException(404)
+            raise HTTPException(404, "Not found. / Не найдено.")
         hist = con.execute("SELECT * FROM audit WHERE customer_id=? ORDER BY id DESC", (cid,)).fetchall()
         sps = salespeople(con)
     return render(request, "admin_customer.html", c=c, hist=hist, sps=sps, STATUS=STATUS, NAME_CHOICES=NAME_CHOICES,
@@ -404,7 +413,7 @@ def admin_decide(request: Request, cid: int, csrf: str = Form(""), action: str =
     with db() as con:
         c = con.execute("SELECT * FROM customers WHERE id=?", (cid,)).fetchone()
         if not c:
-            raise HTTPException(404)
+            raise HTTPException(404, "Not found. / Не найдено.")
         if action == "reopen":
             con.execute("UPDATE customers SET final_sp=NULL, final_name=NULL, approved_by=NULL, approved_at=NULL WHERE id=?", (cid,))
             log(con, u["username"], "reopen", cid, was_sp=c["final_sp"], was_name=c["final_name"])
@@ -495,5 +504,5 @@ async def http_error(request: Request, exc: HTTPException):
         return RedirectResponse(exc.headers["Location"], 303)
     return HTMLResponse(f"<!doctype html><meta name=viewport content='width=device-width'>"
                         f"<body style='font-family:system-ui;padding:2em'><h2>{exc.status_code}</h2>"
-                        f"<p>{__import__('html').escape(str(exc.detail))}</p><p><a href='javascript:history.back()'>← Back</a></p>",
+                        f"<p>{__import__('html').escape(str(exc.detail))}</p><p><a href='javascript:history.back()'>← Back / Назад</a></p>",
                         exc.status_code)
