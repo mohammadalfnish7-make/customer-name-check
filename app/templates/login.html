@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block body %}
+<div class="card" style="max-width:380px;margin:40px auto">
+<h2 style="margin-top:0">Log in / Вход</h2>
+{% if error %}<div class="err">{{ error }}</div>{% endif %}
+<form method="post" action="/login"><input type="hidden" name="csrf" value="{{ csrf }}">
+<p><label>Your name / Ваше имя<br><select name="username" required style="width:100%"><option value="">— choose / выберите —</option>
+{% for p in people %}<option value="{{ p.username }}" {{ 'selected' if request.query_params.get('u')==p.username }}>{{ p.display }}</option>{% endfor %}</select></label></p>
+<p><label>Your code / Ваш код<br><input type="password" name="password" autocomplete="current-password" autocapitalize="characters" placeholder="XXXX-XXXX" required style="width:100%"></label></p>
+<button class="primary">Log in / Войти</button></form></div>
+{% endblock %}

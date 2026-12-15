@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block body %}
+<p><a href="/admin">← All customers</a></p>
+<div class="card"><span class="code">{{ c.code or '(no code)' }}</span> <span class="pill p-mute">{{ STATUS[c.status] }}</span>
+<span class="mute"> · {{ c.invoices_6m }} invoices in 6 months · last {{ c.last_invoice }} · {{ c.phone }}</span>
+<table class="names"><tr><td>1C</td><td>{{ c.c1_name or '— not in 1C list —' }}</td></tr><tr><td>Odoo</td><td>{{ c.odoo_name }}</td></tr>
+<tr><td>Sales list</td><td>{{ c.list_name or '—' }}</td></tr><tr><td>Salesperson now</td><td>{{ c.current_sp|join(', ') or '—' }}</td></tr>
+<tr><td>Odoo records</td><td>{% for r in c.odoo_records %}#{{ r.id }} · {{ r.name }} · {{ r.salesperson or 'no salesperson' }} · {{ r.company }}<br>{% endfor %}</td></tr></table>
+{% for p in c.problems %}<div class="err" style="padding:6px 10px">⚠ {{ p }}</div>{% endfor %}</div>
+<div class="card"><b>Answers</b>
+<table class="grid" style="margin-top:6px"><tr><th>Salesperson</th><th>Mine?</th><th>Name chosen</th><th>Note</th><th>When</th></tr>
+{% for a in c.answers %}<tr><td>{{ a.sp }}</td><td>{{ a.is_mine }}{% if a.other_sp %} → {{ a.other_sp }}{% endif %}</td>
+<td>{% if a.name_choice %}{{ NAME_CHOICES[a.name_choice] }}: <b>{{ {'1c':c.c1_name,'odoo':c.odoo_name,'list':c.list_name,'other':a.name_text}[a.name_choice] }}</b>{% endif %}</td>
+<td>{{ a.note or '' }}</td><td class="mute">{{ a.updated_at }}</td></tr>{% else %}<tr><td colspan="5" class="mute">No answers yet</td></tr>{% endfor %}</table></div>
+<div class="card"><b>Final decision</b>
+{% if error %}<div class="err">{{ error }}</div>{% endif %}
+{% if c.approved_at %}<p>Approved by {{ c.approved_by }} at {{ c.approved_at }}:<br><b>{{ c.final_sp }}</b> · <b>{{ c.final_name }}</b></p>
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="reopen"><button class="primary">Re-open</button></form>
+{% else %}<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="approve">
+<p><label>Final salesperson<br><select name="final_sp" required><option value="">—</option>
+{% for s in sps %}<option {{ 'selected' if s==(c.suggest_sp or (c.current_sp[0] if c.current_sp|length==1 else '')) }}>{{ s }}</option>{% endfor %}</select></label></p>
+<p><label>Final name (will be used in Odoo and 1C)<br><input type="text" class="wide" name="final_name" maxlength="200" required value="{{ c.suggest_name }}"></label></p>
+<p><label class="opt"><input type="checkbox" name="confirm_code" value="1"> Approve even if the name has no code</label></p>
+<button class="primary">Approve</button></form>{% endif %}</div>
+<div class="card"><b>History</b><table class="grid" style="margin-top:6px">{% for h in hist %}<tr><td class="mute">{{ h.ts }}</td><td>{{ h.username }}</td><td>{{ h.action }}</td><td class="mute">{{ h.detail or '' }}</td></tr>{% endfor %}</table></div>
+{% endblock %}

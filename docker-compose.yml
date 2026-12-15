@@ -1,0 +1,30 @@
+# Customer name check. Same pattern as Dashboard / pricing-items:
+# no host port (Coolify's proxy routes the domain to service "app", port 8000),
+# data in a named volume, secrets from the environment.
+name: customer-name-check
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # Do not publish a host port (conflicts with other apps / Coolify).
+    expose:
+      - "8000"
+    environment:
+      DATA_DIR: /data
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET (64 random hex characters)}
+      HTTPS_ONLY: ${HTTPS_ONLY:-1}
+      TZ: Asia/Dubai
+    volumes:
+      - customer_check_data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  customer_check_data:

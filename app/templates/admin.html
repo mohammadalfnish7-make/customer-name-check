@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block body %}
+<div class="tabs"><a href="/admin" class="{{ 'on' if not status }}">All</a>
+{% for k,v in STATUS.items() %}<a href="/admin?status={{ k }}" class="{{ 'on' if status==k }}">{{ v }} ({{ counts[k] }})</a>{% endfor %}
+<a href="/admin/export.xlsx">⬇ Export Excel</a><a href="/admin/audit">History</a></div>
+<details class="card"><summary><b>Progress per salesperson</b></summary>
+<table class="grid" style="margin-top:8px"><tr><th>Salesperson</th><th>Own customers answered</th><th></th><th>All answers given</th></tr>
+{% for p in prog %}<tr><td>{{ p.sp }}</td><td>{{ p.own_done }} / {{ p.own }}</td>
+<td style="width:40%"><div class="bar"><i style="width:{{ (100*p.own_done/p.own)|round if p.own else 0 }}%"></i></div></td><td>{{ p.total }}</td></tr>{% endfor %}</table></details>
+<form method="get" style="margin:0 0 10px"><input type="hidden" name="status" value="{{ status }}"><input type="text" name="q" value="{{ q }}" placeholder="Search code, name, phone"> <button class="primary" style="margin:0">Search</button></form>
+<table class="grid"><tr><th>Code</th><th>Names (1C / Odoo / list)</th><th>Salesperson now</th><th>Answers</th><th>Status</th></tr>
+{% for c in rows %}<tr id="c{{ c.id }}"><td><a href="/admin/c/{{ c.id }}"><b>{{ c.code or '(no code)' }}</b></a></td>
+<td class="mute">1C: {{ c.c1_name or '—' }}<br>Odoo: {{ c.odoo_name }}<br>List: {{ c.list_name or '—' }}</td>
+<td>{{ c.current_sp|join(', ') or '—' }}</td>
+<td>{% for a in c.answers %}{{ a.sp }}: <b>{{ a.is_mine }}</b>{% if a.other_sp %} → {{ a.other_sp }}{% endif %}<br>{% endfor %}</td>
+<td>{% set cls = {'approved':'p-ok','ready':'p-ok','conflict':'p-bad','unclaimed':'p-warn','waiting':'p-mute'}[c.status] %}
+<span class="pill {{ cls }}">{{ STATUS[c.status] }}</span>{% if c.status=='approved' %}<br><span class="mute">{{ c.final_sp }} · {{ c.final_name }}</span>{% endif %}
+{% for p in c.problems %}<br><span class="mute">⚠ {{ p }}</span>{% endfor %}</td></tr>{% endfor %}</table>
+{% endblock %}

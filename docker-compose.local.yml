@@ -1,0 +1,8 @@
+# Local only:  docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
+# Port 8091 on this computer only (8000/8080/3000 are used by other Karam apps).
+services:
+  app:
+    ports:
+      - "127.0.0.1:${LOCAL_PORT:-8091}:8000"
+    environment:
+      HTTPS_ONLY: "0"

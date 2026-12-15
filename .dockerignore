@@ -1,0 +1,6 @@
+data/
+__pycache__/
+.env
+.git/
+docker-compose*.yml
+.env.example

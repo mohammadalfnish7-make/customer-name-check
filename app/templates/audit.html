@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block body %}
+<p><a href="/admin">← All customers</a></p><h3>History (last 1000)</h3>
+<table class="grid"><tr><th>When</th><th>Who</th><th>Action</th><th>Customer</th><th>Detail</th></tr>
+{% for h in rows %}<tr><td class="mute">{{ h.ts }}</td><td>{{ h.username }}</td><td>{{ h.action }}</td><td>{{ h.code or '' }}</td><td class="mute">{{ h.detail or '' }}</td></tr>{% endfor %}</table>
+{% endblock %}

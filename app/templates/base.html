@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Customer check · Karam Al Arab</title>
+<style>
+:root{--ink:#17212b;--mute:#5d6b78;--line:#dfe4ea;--bg:#f4f6f8;--card:#fff;--acc:#1f3a5f;--ok:#1e7b34;--okbg:#e6f4ea;--warn:#a15c00;--warnbg:#fff3dc;--bad:#b3261e;--badbg:#fde8e6}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--acc);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header b{font-size:16px}header .sp{margin-left:auto;opacity:.9}header form{margin:0}header button{background:transparent;color:#fff;border:1px solid #fff6;border-radius:6px;padding:4px 10px;cursor:pointer}
+header a{color:#fff}main{max-width:1100px;margin:0 auto;padding:16px}
+.tabs{display:flex;gap:8px;margin:4px 0 14px;flex-wrap:wrap}.tabs a{padding:8px 14px;border-radius:8px;background:#fff;border:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.tabs a.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 12px}
+.card.done{border-left:5px solid var(--ok)}.card.todo{border-left:5px solid #c9d1d9}.card.saved{box-shadow:0 0 0 3px #9fd3ab}
+.code{font-weight:700;font-size:17px}.mute{color:var(--mute);font-size:13px}
+table.names{border-collapse:collapse;width:100%;margin:8px 0}table.names td{padding:4px 6px;border-top:1px solid var(--line);vertical-align:top}table.names td:first-child{color:var(--mute);white-space:nowrap;width:1%}
+fieldset{border:0;padding:0;margin:10px 0 0}legend{font-weight:600;margin-bottom:4px}
+label.opt{display:inline-flex;align-items:center;gap:6px;margin:3px 14px 3px 0;cursor:pointer}
+input[type=text],input[type=password],select{font:inherit;padding:7px 9px;border:1px solid #b9c3cd;border-radius:7px;max-width:100%}
+input[type=text].wide{width:100%}
+button.save,button.primary{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:9px 18px;font:inherit;font-weight:600;cursor:pointer;margin-top:10px}
+.pill{display:inline-block;border-radius:20px;padding:1px 9px;font-size:12px;font-weight:600}
+.p-ok{background:var(--okbg);color:var(--ok)}.p-warn{background:var(--warnbg);color:var(--warn)}.p-bad{background:var(--badbg);color:var(--bad)}.p-mute{background:#eef1f4;color:var(--mute)}
+.bar{height:8px;background:#e3e8ee;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+table.grid{border-collapse:collapse;width:100%;background:#fff}table.grid th,table.grid td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;font-size:14px}table.grid th{background:#eef2f6}
+.err{background:var(--badbg);color:var(--bad);padding:10px 12px;border-radius:8px;margin:8px 0}
+.help{background:#eef4fb;border:1px solid #cfdff0;padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:14px}
+</style></head><body>
+<header><b>Customer check</b>{% if user %}<span class="sp">{{ user.display }}</span>
+<form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Log out / Выйти</button></form>{% endif %}</header>
+<main>{% block body %}{% endblock %}</main></body></html>

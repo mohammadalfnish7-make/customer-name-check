@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% block body %}
+<div class="help"><b>What to do / Что сделать:</b> for each customer, say if it is your customer and choose the correct name. Press <b>Save</b> on each card.<br>
+Для каждого клиента: ваш ли это клиент и какое имя правильное. Нажмите <b>Save / Сохранить</b> на каждой карточке.</div>
+<div class="tabs">
+<a href="/?tab=mine" class="{{ 'on' if tab=='mine' }}">My customers / Мои клиенты — {{ mine_stat[0] }}/{{ mine_stat[1] }} done</a>
+<a href="/?tab=nobody" class="{{ 'on' if tab=='nobody' }}">No salesperson / Без менеджера — {{ nobody_stat[0] }}/{{ nobody_stat[1] }} done</a>
+</div>
+{% set st = mine_stat if tab=='mine' else nobody_stat %}
+<div class="bar" style="margin-bottom:14px"><i style="width:{{ (100*st[0]/st[1])|round if st[1] else 0 }}%"></i></div>
+{% if tab=='nobody' %}<p class="mute">These customers have no salesperson in Odoo. Answer only if you know them: “mine”, “not mine”, or whose they are.<br>
+У этих клиентов нет менеджера в Odoo. Ответьте, если знаете клиента.</p>{% endif %}
+{% for c in customers %}{% set a = ans.get(c.id) %}
+<div class="card {{ 'done' if a else 'todo' }} {{ 'saved' if request.query_params.get('saved')==c.id|string }}" id="c{{ c.id }}">
+<div><span class="code">{{ c.code or '(no code / нет кода)' }}</span>
+{% if a %}<span class="pill p-ok">Saved / Сохранено</span>{% else %}<span class="pill p-mute">Not answered</span>{% endif %}
+<span class="mute"> · {{ c.invoices_6m }} invoices in 6 months · last {{ c.last_invoice }}{% if c.phone %} · {{ c.phone }}{% endif %}</span></div>
+<form method="post" action="/answer/{{ c.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="tab" value="{{ tab }}">
+<fieldset><legend>1. Is this your customer? / Это ваш клиент?</legend>
+<label class="opt"><input type="radio" name="is_mine" value="yes" required {{ 'checked' if a and a.is_mine=='yes' }}> Yes, mine / Да, мой</label>
+<label class="opt"><input type="radio" name="is_mine" value="no" {{ 'checked' if a and a.is_mine=='no' }}> No / Нет</label>
+<label class="opt"><input type="radio" name="is_mine" value="other" {{ 'checked' if a and a.is_mine=='other' }}> It belongs to / Это клиент:
+<select name="other_sp"><option value="">—</option>{% for s in sps %}<option {{ 'selected' if a and a.other_sp==s }}>{{ s }}</option>{% endfor %}</select></label>
+</fieldset>
+<fieldset><legend>2. Correct name / Правильное имя</legend>
+<table class="names">
+{% for key,label,val in [('1c','In 1C / В 1С',c.c1_name),('odoo','In Odoo / В Odoo',c.odoo_name),('list','In sales list / В списке',c.list_name)] %}
+<tr><td>{{ label }}</td><td>{% if val %}<label class="opt"><input type="radio" name="name_choice" value="{{ key }}" {{ 'checked' if a and a.name_choice==key }}> {{ val }}</label>{% else %}<span class="mute">— not found / нет —</span>{% endif %}</td></tr>
+{% endfor %}
+<tr><td>Other / Другое</td><td><label class="opt" style="width:100%"><input type="radio" name="name_choice" value="other" {{ 'checked' if a and a.name_choice=='other' }}>
+<input type="text" class="wide" name="name_text" maxlength="200" placeholder="{{ (c.code ~ ' - Name') if c.code else 'Code - Name' }}" value="{{ a.name_text if a and a.name_text else '' }}"
+ oninput="this.previousElementSibling.checked=true"></label></td></tr></table>
+<span class="mute">Required when you say “Yes, mine”. Please keep the code in the name (e.g. TL1234 - Name). / Обязательно, если клиент ваш. Код в имени оставьте.</span>
+</fieldset>
+<p style="margin:8px 0 0"><input type="text" class="wide" name="note" maxlength="500" placeholder="Note (optional) / Комментарий" value="{{ a.note if a and a.note else '' }}"></p>
+<button class="save">Save / Сохранить</button></form></div>
+{% else %}<p>No customers here. / Здесь нет клиентов.</p>{% endfor %}
+{% endblock %}
